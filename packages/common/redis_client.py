@@ -1,4 +1,5 @@
 import redis.asyncio as aioredis
+
 from packages.common.config import settings
 
 # 创建全局异步 redis 连接池

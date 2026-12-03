@@ -1,2 +1,52 @@
+# 本地依赖编排：PostgreSQL + Redis
+#
+#   docker compose up -d      启动
+#   docker compose ps         查看状态
+#   docker compose down       停止（数据保留在 volume 里）
+#
+# 注意：如果本机已有 PostgreSQL / Redis 占用 5432 / 6379，
+# 直接启动会端口冲突。两种处理：停掉本机服务，或把下面的
+# 宿主端口改掉（例如 "15432:5432"），再同步修改 .env 里的 DATABASE_URL。
+#
+# 账号密码默认值与 .env.example 一致，可通过环境变量覆盖：
+#   POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB
+
 services:
-  
+  postgres:
+    image: postgres:16-alpine
+    container_name: pocket-claw-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chao123}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      TZ: Asia/Shanghai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: pocket-claw-redis
+    restart: unless-stopped
+    # appendonly 打开，避免重启丢 L0 工作记忆与 Stream 事件
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:

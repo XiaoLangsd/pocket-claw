@@ -1,0 +1,77 @@
+[project]
+name = "pocket-claw"
+version = "0.1.0"
+description = "基于四层记忆架构的流式对话服务"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.29",
+    "redis>=5.0",
+    "pydantic-settings>=2.0",
+    "langchain-core>=0.3",
+    "langchain-openai>=0.2",
+    "langchain-community>=0.3",
+    "langchain-text-splitters>=0.3",
+    "langchain-chroma>=0.1",
+    "chromadb>=0.5",
+    "python-docx>=1.1",
+    "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    "import-linter>=2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# E712: SQLAlchemy 的 `Column == False` 不能简化成 `not Column`（会变成 Python 真值判断），
+# 统一写成 `Column.is_(False)`，因此不启用该规则。
+ignore = ["E501", "E712"]
+
+[tool.ruff.lint.per-file-ignores]
+# 手动检查脚本需要先把项目根目录塞进 sys.path，import 只能放在后面
+"tests/manual_check_drainer.py" = ["E402"]
+
+# ---------------------------------------------------------------
+# 模块边界：只能向下依赖，违反即 CI 失败
+#   apps  →  chat / memory / rag  →  storage  →  common
+# ---------------------------------------------------------------
+[tool.importlinter]
+root_packages = ["apps", "packages"]
+
+[[tool.importlinter.contracts]]
+name = "common 不依赖任何业务包"
+type = "forbidden"
+source_modules = ["packages.common"]
+forbidden_modules = ["packages.chat", "packages.memory", "packages.rag", "packages.storage", "apps"]
+
+[[tool.importlinter.contracts]]
+name = "storage 不依赖上层"
+type = "forbidden"
+source_modules = ["packages.storage"]
+forbidden_modules = ["packages.chat", "packages.memory", "packages.rag", "apps"]
+
+[[tool.importlinter.contracts]]
+name = "memory 不依赖 chat"
+type = "forbidden"
+source_modules = ["packages.memory"]
+forbidden_modules = ["packages.chat", "apps"]
+
+[[tool.importlinter.contracts]]
+name = "rag 不依赖 chat 与 memory"
+type = "forbidden"
+source_modules = ["packages.rag"]
+forbidden_modules = ["packages.chat", "packages.memory", "apps"]

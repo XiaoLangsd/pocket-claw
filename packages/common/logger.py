@@ -1,6 +1,7 @@
 import logging
 import sys
 
+
 def setup_logging():
     """全局日志配置，在应用启动时调用一次"""
     logging.basicConfig(
